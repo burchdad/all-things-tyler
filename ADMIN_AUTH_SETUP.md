@@ -7,7 +7,7 @@ This change uses Clerk’s hosted email sign-in UI and server-side session authe
 1. Create or select a dedicated Clerk application (check the current free/Hobby tier and avoid paid upgrades). Configure verified email sign-in with email codes. Use production credentials for a real launch and a separate development instance for testing. See [Clerk setup](https://clerk.com/docs/js-frontend/getting-started/quickstart) and [production checklist](https://clerk.com/docs/guides/development/deployment/production).
 2. Configure the exact application hostname and any required DNS records in Clerk. Use a stable HTTPS preview alias for testing; do not allow arbitrary preview-origin wildcards.
 3. Configure the following Vercel environment variables separately for Preview and Production (not in source control):
-   - `CLERK_PUBLISHABLE_KEY` and sensitive `CLERK_SECRET_KEY`: matching Clerk instance keys.
+   - `CLERK_PUBLISHABLE_KEY` (or Marketplace-provided `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`) and sensitive `CLERK_SECRET_KEY`: matching Clerk instance keys.
    - `ADMIN_AUTH_ORIGINS`: comma-separated exact HTTPS origins, including only the deployment origin(s) that should permit admin sign-in.
    - `ADMIN_AUTH_EMAILS`: comma-separated exact approved primary email addresses.
 4. Admin must verify the named email directly through Clerk; do not assign unverified email addresses. Configure Clerk's sign-up access restrictions if available on the chosen plan, or manually provision accounts. Server-side allowlisting remains mandatory even when the identity provider manages enrollment.
