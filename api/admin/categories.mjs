@@ -1,18 +1,12 @@
 import { neon } from '@neondatabase/serverless';
-import { timingSafeEqual } from 'node:crypto';
+import { requireAdmin } from '../../lib/admin-auth.mjs';
 
-function authorized(req) {
-  const expected = process.env.ADMIN_API_TOKEN || '';
-  const supplied = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!expected || !supplied) return false;
-  const a = Buffer.from(expected), b = Buffer.from(supplied);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 const parents = new Set(['home','realestate','professional','health','family','food','automotive','transport','pets','media','occasions','retail']);
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
-  if (!authorized(req)) return res.status(401).json({error:'Unauthorized'});
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
   if (!process.env.DATABASE_URL) return res.status(503).json({error:'Database is not configured'});
   const sql=neon(process.env.DATABASE_URL);
   try {
@@ -25,7 +19,7 @@ export default async function handler(req,res) {
       const {id,review_status,approved_parent}=req.body||{};
       if(typeof id!=='string'||!['pending','approved','needs_custom','rejected'].includes(review_status))return res.status(400).json({error:'Category id and valid review_status required.'});
       if(review_status==='approved'&&!parents.has(approved_parent))return res.status(400).json({error:'Approved categories must map to one of the supported top-level directory sections.'});
-      const rows=await sql`UPDATE directory_category_review SET review_status=${review_status},approved_parent=${review_status==='approved'?approved_parent:null},reviewed_by='admin',reviewed_at=now(),updated_at=now() WHERE id=${id}::uuid RETURNING id,source_label,review_status,approved_parent`;
+      const rows=await sql`UPDATE directory_category_review SET review_status=${review_status},approved_parent=${review_status==='approved'?approved_parent:null},reviewed_by=${admin.userId},reviewed_at=now(),updated_at=now() WHERE id=${id}::uuid RETURNING id,source_label,review_status,approved_parent`;
       if(!rows.length)return res.status(404).json({error:'Category not found'});
       return res.status(200).json({category:rows[0]});
     }
