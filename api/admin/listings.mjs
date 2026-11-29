@@ -1,20 +1,13 @@
 import { neon } from '@neondatabase/serverless';
-import { timingSafeEqual } from 'node:crypto';
+import { requireAdmin } from '../../lib/admin-auth.mjs';
 import { approvedMappingByLabel, approvedCategoryLabels, DIRECTORY_PARENTS } from '../../lib/category-policy.mjs';
 
-function authorized(req) {
-  const expected = process.env.ADMIN_API_TOKEN || '';
-  const supplied = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!expected || !supplied) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(supplied);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  if (!authorized(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
   if (!process.env.DATABASE_URL) return res.status(503).json({ error: 'Database is not configured' });
   const sql = neon(process.env.DATABASE_URL);
   try {
